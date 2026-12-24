@@ -1,0 +1,90 @@
+name: 'specula-flame'
+description: 'Zero-dependency Linux PMU hardware-counter profiler, 128B false-sharing crucible & differential flamegraph PR regression gate (SVG + SARIF 2.1.0)'
+branding:
+  icon: 'activity'
+  color: 'red'
+
+inputs:
+  mode:
+    description: 'Execution mode: diff | crucible | flamegraph'
+    required: false
+    default: 'diff'
+  base:
+    description: 'Baseline folded-stack profile path (required for diff)'
+    required: false
+    default: ''
+  head:
+    description: 'Candidate head folded-stack profile path (required for diff or flamegraph)'
+    required: false
+    default: ''
+  max-regression-pct:
+    description: 'Maximum allowed total or hot-frame sample regression percentage (default 5.0)'
+    required: false
+    default: '5.0'
+  svg-out:
+    description: 'Optional output path for self-contained zero-JS SVG flamegraph'
+    required: false
+    default: ''
+  sarif-out:
+    description: 'Optional output path for SARIF 2.1.0 code-scanning report'
+    required: false
+    default: ''
+  iters:
+    description: 'Atomic iteration count for crucible mode (default 2000000)'
+    required: false
+    default: '2000000'
+
+outputs:
+  exit-code:
+    description: 'Exit code returned by specula-flame (0=pass, 2=regression or false sharing)'
+    value: ${{ steps.run_sf.outputs.exit-code }}
+  svg-out:
+    description: 'Written SVG path when svg-out is configured'
+    value: ${{ steps.run_sf.outputs.svg-out }}
+  sarif-out:
+    description: 'Written SARIF path when sarif-out is configured'
+    value: ${{ steps.run_sf.outputs.sarif-out }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Build specula-flame (zero external dependencies)
+      shell: bash
+      run: |
+        make -C "${GITHUB_ACTION_PATH}" build
+
+    - name: Run specula-flame gate
+      id: run_sf
+      shell: bash
+      env:
+        SF_MODE: ${{ inputs.mode }}
+        SF_BASE: ${{ inputs.base }}
+        SF_HEAD: ${{ inputs.head }}
+        SF_MAX_PCT: ${{ inputs.max-regression-pct }}
+        SF_SVG_OUT: ${{ inputs.svg-out }}
+        SF_SARIF_OUT: ${{ inputs.sarif-out }}
+        SF_ITERS: ${{ inputs.iters }}
+      run: |
+        ARGS=("${SF_MODE}")
+        if [ "${SF_MODE}" = "diff" ]; then
+          ARGS+=(--base "${SF_BASE}" --head "${SF_HEAD}" --max-regression-pct "${SF_MAX_PCT}" --json)
+          if [ -n "${SF_SVG_OUT}" ]; then
+            ARGS+=(--svg "${SF_SVG_OUT}")
+            echo "svg-out=${SF_SVG_OUT}" >> "${GITHUB_OUTPUT}"
+          fi
+          if [ -n "${SF_SARIF_OUT}" ]; then
+            ARGS+=(--sarif "${SF_SARIF_OUT}")
+            echo "sarif-out=${SF_SARIF_OUT}" >> "${GITHUB_OUTPUT}"
+          fi
+        elif [ "${SF_MODE}" = "flamegraph" ]; then
+          ARGS+=("${SF_HEAD}" --svg "${SF_SVG_OUT}" --json)
+          echo "svg-out=${SF_SVG_OUT}" >> "${GITHUB_OUTPUT}"
+        elif [ "${SF_MODE}" = "crucible" ]; then
+          ARGS+=(--iters "${SF_ITERS}" --json)
+        fi
+        set +e
+        "${GITHUB_ACTION_PATH}/bin/specula-flame" "${ARGS[@]}"
+        RC=$?
+        set -e
+        echo "exit-code=${RC}" >> "${GITHUB_OUTPUT}"
+        exit "${RC}"

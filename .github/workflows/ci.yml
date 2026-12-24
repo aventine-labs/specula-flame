@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  linux-test:
+    name: Linux C++20 Zero-Dep Build & 6-Mutant ASan+UBSan/-O3 Oracle
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Lint (g++), build zero-dependency binary & run live 128B false-sharing crucible
+        run: |
+          make lint
+          make build
+          ./bin/specula-flame --version
+          ldd ./bin/specula-flame || true
+          ./bin/specula-flame crucible --iters 1000000 --json
+
+      - name: Run 6-mutant ASan+UBSan and -O3 oracle (M-SF-1..6)
+        run: make test
+
+  macos-test:
+    name: macOS arm64 Zero-Dep Build & Oracle
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Build & test on Apple Silicon (zero external deps)
+        run: |
+          make lint CXX=clang++
+          make build CXX=clang++
+          ./bin/specula-flame crucible --iters 1000000 --json
+          make test CXX=clang++

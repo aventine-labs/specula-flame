@@ -1,0 +1,7 @@
+obj/
+bin/
+dist/
+*.o
+*.d
+*.svg
+*.sarif
