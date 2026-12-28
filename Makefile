@@ -21,10 +21,12 @@ ifeq ($(UNAME_S),Darwin)
   GC_SECTIONS_LDFLAGS := -Wl,-dead_strip
   STRIP_CMD := strip -x
   THREAD_LDFLAGS := -lpthread
+  ASAN_TEST_OPTIONS := halt_on_error=1
 else
   GC_SECTIONS_LDFLAGS := -Wl,--gc-sections
   STRIP_CMD := strip -s
   THREAD_LDFLAGS := -lpthread -lm
+  ASAN_TEST_OPTIONS := detect_leaks=1:halt_on_error=1
 endif
 
 BINARY := bin/specula-flame
@@ -64,7 +66,7 @@ $(ORACLE_O3): test/specula_flame_arch30_oracle.cpp include/specula_flame_engine.
 	$(CXX) -O3 -std=c++20 -Wall -Wextra -Werror $< -o $@ $(THREAD_LDFLAGS)
 
 test: $(BINARY) $(ORACLE_ASAN) $(ORACLE_O3)
-	ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./$(ORACLE_ASAN) ./$(BINARY)
+	ASAN_OPTIONS=$(ASAN_TEST_OPTIONS) UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./$(ORACLE_ASAN) ./$(BINARY)
 	./$(ORACLE_O3) ./$(BINARY)
 
 prove:
