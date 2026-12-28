@@ -350,6 +350,13 @@ inline CrucibleLayoutMetric run_two_thread_atomic_bench(
         }
     };
 
+#ifdef __linux__
+    // Open PMU counters with inherit=1, disabled=1 BEFORE spawning worker threads so both
+    // threads inherit the counter group across clone(), then reset+enable at the barrier.
+    LinuxPerfCounterSet pmu;
+    const bool pmu_ok = pmu.open_for_pid(0, false);
+#endif
+
     std::thread t1(worker, &slots.a);
     std::thread t2(worker, &slots.b);
     while (ready.load(std::memory_order_acquire) < 2) {
@@ -357,8 +364,6 @@ inline CrucibleLayoutMetric run_two_thread_atomic_bench(
     }
 
 #ifdef __linux__
-    LinuxPerfCounterSet pmu;
-    const bool pmu_ok = pmu.open_for_pid(0, false);
     if (pmu_ok) pmu.reset_and_enable();
 #endif
     const auto ts0 = std::chrono::steady_clock::now();

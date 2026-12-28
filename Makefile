@@ -28,8 +28,8 @@ else
 endif
 
 BINARY := bin/specula-flame
-ORACLE_ASAN := bin/specula-flame-arch30-oracle-asan
-ORACLE_O3 := bin/specula-flame-arch30-oracle-o3
+ORACLE_ASAN := build/specula-flame-arch30-oracle-asan
+ORACLE_O3 := build/specula-flame-arch30-oracle-o3
 OBJDIR := obj
 REL_CXXFLAGS := -O3 -ffunction-sections -fdata-sections -std=c++20 -Wall -Wextra -Werror $(PORTABLE_REL_CFLAGS)
 ASAN_CXXFLAGS := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -std=c++20 -Wall -Wextra -Werror
@@ -56,11 +56,11 @@ lint:
 	$(CXX) -fsyntax-only -std=c++20 -Wall -Wextra -Werror test/specula_flame_arch30_oracle.cpp
 
 $(ORACLE_ASAN): test/specula_flame_arch30_oracle.cpp include/specula_flame_engine.hpp include/specula_flame_gate_kernel.hpp | $(BINARY)
-	@mkdir -p bin
+	@mkdir -p build
 	$(CXX) $(ASAN_CXXFLAGS) $< -o $@ $(THREAD_LDFLAGS)
 
 $(ORACLE_O3): test/specula_flame_arch30_oracle.cpp include/specula_flame_engine.hpp include/specula_flame_gate_kernel.hpp | $(BINARY)
-	@mkdir -p bin
+	@mkdir -p build
 	$(CXX) -O3 -std=c++20 -Wall -Wextra -Werror $< -o $@ $(THREAD_LDFLAGS)
 
 test: $(BINARY) $(ORACLE_ASAN) $(ORACLE_O3)
@@ -72,4 +72,4 @@ prove:
 	../aegis-core/bin/aegisc test src/aegis/specula_flame_gate_kernel.aeg
 
 clean:
-	rm -rf $(OBJDIR) bin/
+	rm -rf $(OBJDIR) build/ bin/
