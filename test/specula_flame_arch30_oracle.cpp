@@ -191,10 +191,10 @@ int main(int argc, char** argv) {
         if (pass) std::cout << "[PASS] M-SF-4: Malformed folded stack failed closed (-331001)\n";
     }
 
-    // M-SF-5: Live 8B/64B/128B false-sharing crucible + `stat -- /bin/true` + `flamegraph` SVG
+    // M-SF-5: Live 8B/64B/128B false-sharing crucible + `stat -- /usr/bin/true` + `flamegraph` SVG
     {
         const auto rc = run_cmd(bin + " crucible --iters 200000 --json");
-        const auto rs = run_cmd(bin + " stat --json -- /bin/true");
+        const auto rs = run_cmd(bin + " stat --json -- /usr/bin/true");
         const auto fg_svg = tmp / "single.svg";
         const auto rf = run_cmd(bin + " flamegraph " + base_p.string() + " --svg " + fg_svg.string() + " --json");
         const std::string fg_txt = read_text(fg_svg);
