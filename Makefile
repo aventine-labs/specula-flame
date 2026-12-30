@@ -21,11 +21,13 @@ ifeq ($(UNAME_S),Darwin)
   GC_SECTIONS_LDFLAGS := -Wl,-dead_strip
   STRIP_CMD := strip -x
   THREAD_LDFLAGS := -lpthread
+  DARWIN_MIN_FLAGS := -mmacosx-version-min=14.0
   ASAN_TEST_OPTIONS := halt_on_error=1
 else
   GC_SECTIONS_LDFLAGS := -Wl,--gc-sections
   STRIP_CMD := strip -s
   THREAD_LDFLAGS := -lpthread -lm
+  DARWIN_MIN_FLAGS :=
   ASAN_TEST_OPTIONS := detect_leaks=1:halt_on_error=1
 endif
 
@@ -33,7 +35,7 @@ BINARY := bin/specula-flame
 ORACLE_ASAN := build/specula-flame-arch30-oracle-asan
 ORACLE_O3 := build/specula-flame-arch30-oracle-o3
 OBJDIR := obj
-REL_CXXFLAGS := -O3 -ffunction-sections -fdata-sections -std=c++20 -Wall -Wextra -Werror $(PORTABLE_REL_CFLAGS)
+REL_CXXFLAGS := -O3 -ffunction-sections -fdata-sections -std=c++20 -Wall -Wextra -Werror $(DARWIN_MIN_FLAGS) $(PORTABLE_REL_CFLAGS)
 ASAN_CXXFLAGS := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -std=c++20 -Wall -Wextra -Werror
 
 .PHONY: all build lint test prove clean
